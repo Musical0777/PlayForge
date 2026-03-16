@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PlayForge • Arcade 2077</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap');
+        :root { --neon-purple: #a855f7; --neon-pink: #ec4899; }
+        body { font-family: 'Press Start 2P', system-ui; background: linear-gradient(135deg, #0f0f23 0%, #1a1a2e 100%); color: white; min-height: 100vh; margin: 0; overflow-x: hidden; }
+        .neon-text { text-shadow: 0 0 10px var(--neon-purple), 0 0 20px var(--neon-purple), 0 0 40px var(--neon-purple); }
+        .game-card { transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1); }
+        .game-card:hover { transform: scale(1.06) rotate(1.5deg); box-shadow: 0 0 40px rgba(168,85,247,0.6); }
+        .modal { animation: popIn 0.4s cubic-bezier(0.34,1.56,0.64,1); }
+        @keyframes popIn { 0% { transform: scale(0.7); opacity: 0; } 100% { transform: scale(1); opacity: 1; } }
+        canvas { image-rendering: pixelated; border: 4px solid var(--neon-purple); box-shadow: 0 0 30px var(--neon-purple); }
+        .flip-card { perspective: 1000px; }
+        .flip-card-inner { transition: transform 0.6s cubic-bezier(0.23,1,0.32,1); transform-style: preserve-3d; }
+        .flip-card.flipped .flip-card-inner { transform: rotateY(180deg); }
+        .flip-card-front, .flip-card-back { backface-visibility: hidden; position: absolute; inset: 0; }
+        .flip-card-back { transform: rotateY(180deg); }
+    </style>
+</head>
+<body>
+
+<!-- NAVBAR -->
+<nav class="bg-black/80 backdrop-blur-xl border-b border-purple-500/40 fixed w-full z-50">
+    <div class="max-w-7xl mx-auto px-6 py-4 flex justify-between items-center">
+        <div class="flex items-center gap-3">
+            <div class="w-10 h-10 bg-gradient-to-br from-purple-600 to-pink-600 rounded-xl flex items-center justify-center text-2xl shadow-[0_0_30px_var(--neon-purple)]">🎮</div>
+            <div>
+                <h1 class="text-3xl font-bold neon-text">PLAYFORGE</h1>
+                <p class="text-xs text-purple-400 -mt-1">ARCADE 2077</p>
+            </div>
+        </div>
+        <div class="flex gap-8 text-sm font-medium">
+            <a onclick="showScreen('hub')" class="cursor-pointer hover:text-purple-300 flex items-center gap-2"><i class="fas fa-home"></i> HUB</a>
+            <a onclick="showScreen('leaderboards')" class="cursor-pointer hover:text-purple-300 flex items-center gap-2"><i class="fas fa-trophy"></i> LEADERBOARDS</a>
+        </div>
+    </div>
+</nav>
+
+<!-- HUB -->
+<div id="hub" class="pt-28 pb-20 max-w-7xl mx-auto px-6">
+    <h2 class="text-6xl font-bold neon-text text-center mb-10">CHOOSE YOUR FIGHT</h2>
+    <input id="search" onkeyup="filterGames()" placeholder="SEARCH GAMES..." 
+           class="bg-black/70 border border-purple-500/40 focus:border-purple-400 w-full max-w-md mx-auto block px-6 py-3 rounded-2xl mb-12 outline-none text-center">
+    <div id="games-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+        <!-- Game cards -->
+        <div onclick="startGame(0)" class="game-card bg-black/70 border border-purple-500/30 rounded-3xl overflow-hidden cursor-pointer">
+            <div class="h-56 bg-gradient-to-br from-blue-950 to-purple-950 flex items-center justify-center text-8xl"><span class="text-blue-400">X</span><span class="text-pink-400">O</span></div>
+            <div class="p-6"><h4 class="text-2xl font-bold">TIC TAC TOE</h4><p class="text-purple-400 text-sm">vs Smart AI</p></div>
+        </div>
+        <div onclick="startGame(1)" class="game-card bg-black/70 border border-purple-500/30 rounded-3xl overflow-hidden cursor-pointer">
+            <div class="h-56 bg-gradient-to-br from-green-950 to-emerald-950 flex items-center justify-center text-8xl">🐍</div>
+            <div class="p-6"><h4 class="text-2xl font-bold">NEON SNAKE</h4><p class="text-purple-400 text-sm">Eat & Survive</p></div>
+        </div>
+        <div onclick="startGame(2)" class="game-card bg-black/70 border border-purple-500/30 rounded-3xl overflow-hidden cursor-pointer">
+            <div class="h-56 bg-gradient-to-br from-red-950 to-orange-950 flex items-center justify-center text-7xl gap-6">✊ ✋ ✌️</div>
+            <div class="p-6"><h4 class="text-2xl font-bold">ROCK PAPER SCISSORS</h4><p class="text-purple-400 text-sm">Quick duels</p></div>
+        </div>
+        <div onclick="startGame(3)" class="game-card bg-black/70 border border-purple-500/30 rounded-3xl overflow-hidden cursor-pointer">
+            <div class="h-56 bg-gradient-to-br from-indigo-950 to-purple-950 flex items-center justify-center">
+                <div class="grid grid-cols-4 gap-3 scale-90"><div class="w-10 h-10 bg-white/10 rounded"></div><div class="w-10 h-10 bg-white/10 rounded"></div><div class="w-10 h-10 bg-white/10 rounded"></div><div class="w-10 h-10 bg-white/10 rounded"></div></div>
+            </div>
+            <div class="p-6"><h4 class="text-2xl font-bold">MEMORY MATRIX</h4><p class="text-purple-400 text-sm">Match pairs</p></div>
+        </div>
+        <div onclick="startGame(4)" class="game-card bg-black/70 border border-purple-500/30 rounded-3xl overflow-hidden cursor-pointer">
+            <div class="h-56 bg-gradient-to-br from-cyan-950 to-blue-950 flex items-center justify-center text-7xl">🏓</div>
+            <div class="p-6"><h4 class="text-2xl font-bold">NEON PONG</h4><p class="text-purple-400 text-sm">Beat the AI</p></div>
+        </div>
+        <div onclick="startGame(5)" class="game-card bg-black/70 border border-purple-500/30 rounded-3xl overflow-hidden cursor-pointer">
+            <div class="h-56 bg-gradient-to-br from-amber-950 to-yellow-950 flex items-center justify-center text-5xl font-bold">2048</div>
+            <div class="p-6"><h4 class="text-2xl font-bold">NEON 2048</h4><p class="text-purple-400 text-sm">Merge to win</p></div>
+        </div>
+    </div>
+</div>
+
+<!-- LEADERBOARDS -->
+<div id="leaderboards" class="hidden pt-28 pb-20 max-w-7xl mx-auto px-6">
+    <h2 class="text-5xl font-bold neon-text text-center mb-10">LEADERBOARDS</h2>
+    <div class="bg-black/70 border border-purple-500/30 rounded-3xl overflow-hidden">
+        <table class="w-full text-left">
+            <thead class="bg-purple-900/50"><tr><th class="p-6">GAME</th><th class="p-6">YOUR HIGH SCORE</th></tr></thead>
+            <tbody id="lb-body" class="text-purple-300"></tbody>
+        </table>
+    </div>
+</div>
+
+<!-- GAME MODAL -->
+<div id="modal" class="hidden fixed inset-0 bg-black/95 backdrop-blur-3xl z-[999] flex items-center justify-center p-4">
+    <div class="bg-[#0f0f1f] border-4 border-purple-600 rounded-3xl w-full max-w-4xl max-h-[94vh] flex flex-col overflow-hidden modal">
+        <div class="flex justify-between items-center px-8 py-5 bg-black/70 border-b border-purple-500/30">
+            <div class="flex items-center gap-4">
+                <span id="g-icon" class="text-5xl"></span>
+                <div>
+                    <h3 id="g-title" class="text-3xl font-bold"></h3>
+                    <p id="g-subtitle" class="text-purple-400 text-sm"></p>
+                </div>
+            </div>
+            <button onclick="closeGame()" class="flex items-center gap-2 bg-red-900/40 hover:bg-red-800/60 px-6 py-3 rounded-xl text-red-300">
+                <i class="fas fa-arrow-left"></i> EXIT TO HUB
+            </button>
+        </div>
+        <div id="game-area" class="flex-1 p-8 overflow-auto flex items-center justify-center relative bg-black/30"></div>
+    </div>
+</div>
+
+<script>
+// ==================== AUDIO ENGINE ====================
+function playSFX(freq, duration = 80, volume = 0.35, type = 'sine') {
+    const ctx = new (window.AudioContext || window.webkitAudioContext)();
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = type;
+    osc.frequency.value = freq;
+    gain.gain.value = volume;
+    osc.connect(gain).connect(ctx.destination);
+    osc.start();
+    setTimeout(() => {
+        gain.gain.linearRampToValueAtTime(0, ctx.currentTime + 0.01);
+        osc.stop(ctx.currentTime + duration / 1000);
+    }, duration);
+}
+
+// ==================== STATE ====================
+let currentGame = -1;
+let highScores = JSON.parse(localStorage.getItem('playforge_hs')) || {};
+const games = [
+    {id:0, title:"TIC TAC TOE", sub:"NEON DUEL", icon:"❌"},
+    {id:1, title:"NEON SNAKE", sub:"PIXEL FEAST", icon:"🐍"},
+    {id:2, title:"ROCK PAPER SCISSORS", sub:"FATE DECIDER", icon:"✊"},
+    {id:3, title:"MEMORY MATRIX", sub:"GLOW MATCH", icon:"🧠"},
+    {id:4, title:"NEON PONG", sub:"RACKET RUSH", icon:"🏓"},
+    {id:5, title:"NEON 2048", sub:"TILE MERGE", icon:"🔢"}
+];
+
+// ==================== SCREEN NAV ====================
+function showScreen(screen) {
+    document.querySelectorAll('#hub, #leaderboards, #modal').forEach(el => el.classList.add('hidden'));
+    document.getElementById(screen).classList.remove('hidden');
+    if (screen === 'leaderboards') renderLeaderboards();
+    if (screen !== 'modal') closeGame();
+}
+
+function startGame(idx) {
+    currentGame = idx;
+    const modal = document.getElementById('modal');
+    modal.classList.remove('hidden');
+    document.getElementById('g-icon').textContent = games[idx].icon;
+    document.getElementById('g-title').textContent = games[idx].title;
+    document.getElementById('g-subtitle').textContent = games[idx].sub;
+
+    const area = document.getElementById('game-area');
+    area.innerHTML = '';
+
+    if (idx === 0) loadTicTacToe(area);
+    else if (idx === 1) loadSnake(area);
+    else if (idx === 2) loadRPS(area);
+    else if (idx === 3) loadMemory(area);
+    else if (idx === 4) loadPong(area);
+    else if (idx === 5) load2048(area);
+}
+
+function closeGame() {
+    document.getElementById('modal').classList.add('hidden');
+    currentGame = -1;
+    document.getElementById('game-area').innerHTML = '';
+}
+
+// ==================== LEADERBOARDS ====================
+function renderLeaderboards() {
+    const tbody = document.getElementById('lb-body');
+    tbody.innerHTML = '';
+    games.forEach(g => {
+        const score = highScores[g.id] || 0;
+        const row = document.createElement('tr');
+        row.className = 'border-t border-purple-500/20';
+        row.innerHTML = `<td class="p-6">${g.title}</td><td class="p-6 font-bold text-green-400 text-right">${score}</td>`;
+        tbody.appendChild(row);
+    });
+}
+
+function saveHighScore(gameId, score) {
+    if (!highScores[gameId] || score > highScores[gameId]) {
+        highScores[gameId] = score;
+        localStorage.setItem('playforge_hs', JSON.stringify(highScores));
+        playSFX(1600, 150, 0.5);
+    }
+}
+
+// ==================== GAME 0: TIC TAC TOE ====================
+function loadTicTacToe(container) {
+    let board = Array(9).fill(null);
+    let player = 'X';
+    let over = false;
+
+    const grid = document.createElement('div');
+    grid.className = 'grid grid-cols-3 gap-4 max-w-[360px]';
+    for (let i = 0; i < 9; i++) {
+        const cell = document.createElement('div');
+        cell.className = 'aspect-square bg-black/80 border-4 border-purple-500 rounded-2xl flex items-center justify-center text-7xl font-bold cursor-pointer hover:bg-purple-900/30';
+        cell.onclick = () => {
+            if (over || board[i]) return;
+            board[i] = player;
+            cell.textContent = player;
+            cell.classList.add(player === 'X' ? 'text-blue-400' : 'text-pink-400');
+            playSFX(player === 'X' ? 1100 : 900, 70);
+            if (checkWin(board, player)) {
+                over = true;
+                setTimeout(() => alert('🎉 YOU WIN!'), 200);
+                saveHighScore(0, 1);
+                return;
+            }
+            if (board.every(v => v)) { over = true; alert('DRAW'); return; }
+            player = 'O';
+            setTimeout(() => aiMove(board, player, grid), 420);
+        };
+        grid.appendChild(cell);
+    }
+    container.appendChild(grid);
+}
+
+function checkWin(b, p) {
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    return wins.some(([a,b,c]) => b[a]===p && b[b]===p && b[c]===p);
+}
+
+function aiMove(board, player, grid) {
+    // Smart AI: win → block → random
+    let move = findBestMove(board, player) || findBestMove(board, 'X') || Math.floor(Math.random()*9);
+    while (board[move] !== null) move = (move + 1) % 9;
+    board[move] = player;
+    const cells = grid.children;
+    cells[move].textContent = player;
+    cells[move].classList.add('text-pink-400');
+    playSFX(700, 70);
+    if (checkWin(board, player)) {
+        setTimeout(() => alert('💀 CPU WINS'), 200);
+    }
+}
+
+function findBestMove(board, p) {
+    const wins = [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]];
+    for (let [a,b,c] of wins) {
+        if (board[a]===p && board[b]===p && board[c]===null) return c;
+        if (board[a]===p && board[c]===p && board[b]===null) return b;
+        if (board[b]===p && board[c]===p && board[a]===null) return a;
+    }
+    return null;
+}
+
+// ==================== GAME 1: SNAKE ====================
+function loadSnake(container) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = 400;
+    canvas.className = 'mx-auto';
+    container.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    let snake = [{x:10,y:10}];
+    let dx = 1, dy = 0;
+    let food = {x:15, y:15};
+    let score = 0;
+    let interval;
+
+    function placeFood() {
+        food = {x: Math.floor(Math.random()*19)+1, y: Math.floor(Math.random()*19)+1};
+    }
+    placeFood();
+
+    function draw() {
+        ctx.fillStyle = '#000';
+        ctx.fillRect(0,0,400,400);
+        snake.forEach((s,i) => {
+            ctx.fillStyle = i===0 ? '#22ff88' : '#00cc44';
+            ctx.fillRect(s.x*20+2, s.y*20+2, 16, 16);
+        });
+        ctx.fillStyle = '#ff00cc';
+        ctx.fillRect(food.x*20+4, food.y*20+4, 12, 12);
+    }
+
+    function gameLoop() {
+        const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+        if (head.x < 0 || head.x > 19 || head.y < 0 || head.y > 19 || snake.some(s => s.x===head.x && s.y===head.y)) {
+            clearInterval(interval);
+            alert(`GAME OVER! Score: ${score}`);
+            saveHighScore(1, score);
+            return;
+        }
+        snake.unshift(head);
+        if (head.x === food.x && head.y === food.y) {
+            score += 10;
+            playSFX(950, 50);
+            placeFood();
+        } else {
+            snake.pop();
+        }
+        draw();
+    }
+
+    interval = setInterval(gameLoop, 130);
+    draw();
+
+    document.onkeydown = e => {
+        if (currentGame !== 1) return;
+        if ((e.key==='ArrowUp' || e.key.toLowerCase()==='w') && dy !== 1) { dx=0; dy=-1; }
+        if ((e.key==='ArrowDown' || e.key.toLowerCase()==='s') && dy !== -1) { dx=0; dy=1; }
+        if ((e.key==='ArrowLeft' || e.key.toLowerCase()==='a') && dx !== 1) { dx=-1; dy=0; }
+        if ((e.key==='ArrowRight' || e.key.toLowerCase()==='d') && dx !== -1) { dx=1; dy=0; }
+    };
+}
+
+// ==================== GAME 2: ROCK PAPER SCISSORS ====================
+function loadRPS(container) {
+    let playerScore = 0, cpuScore = 0;
+    const div = document.createElement('div');
+    div.className = 'text-center';
+    div.innerHTML = `
+        <div class="flex justify-center gap-12 mb-8">
+            <div onclick="playRPSChoice(0)" class="text-8xl cursor-pointer hover:scale-125 transition">✊</div>
+            <div onclick="playRPSChoice(1)" class="text-8xl cursor-pointer hover:scale-125 transition">✋</div>
+            <div onclick="playRPSChoice(2)" class="text-8xl cursor-pointer hover:scale-125 transition">✌️</div>
+        </div>
+        <div class="flex justify-center gap-12 text-6xl mb-8">
+            <div id="player-move" class="w-28 h-28 border-4 border-purple-400 rounded-3xl flex items-center justify-center">?</div>
+            <div class="text-purple-400 text-4xl self-center">VS</div>
+            <div id="cpu-move" class="w-28 h-28 border-4 border-pink-400 rounded-3xl flex items-center justify-center">?</div>
+        </div>
+        <div id="rps-result" class="text-3xl font-bold h-12 text-green-400"></div>
+        <div class="mt-10 flex justify-center gap-20">
+            <div><div class="text-xs text-purple-400">YOU</div><div id="player-score" class="text-5xl font-bold text-green-400">0</div></div>
+            <div><div class="text-xs text-purple-400">CPU</div><div id="cpu-score" class="text-5xl font-bold text-pink-400">0</div></div>
+        </div>
+    `;
+    container.appendChild(div);
+
+    window.playRPSChoice = function(choice) {
+        const moves = ['✊','✋','✌️'];
+        const cpu = Math.floor(Math.random()*3);
+        document.getElementById('player-move').innerHTML = moves[choice];
+        document.getElementById('cpu-move').innerHTML = moves[cpu];
+        let result = '';
+        if (choice === cpu) result = 'DRAW!';
+        else if ((choice===0&&cpu===2) || (choice===1&&cpu===0) || (choice===2&&cpu===1)) {
+            result = 'YOU WIN! 🔥';
+            playerScore++;
+            playSFX(1400, 120);
+        } else {
+            result = 'CPU WINS 😈';
+            cpuScore++;
+            playSFX(500, 120);
+        }
+        document.getElementById('rps-result').innerHTML = result;
+        document.getElementById('player-score').textContent = playerScore;
+        document.getElementById('cpu-score').textContent = cpuScore;
+    };
+}
+
+// ==================== GAME 3: MEMORY MATRIX ====================
+function loadMemory(container) {
+    const emojis = ['🌟','🔥','💎','⚡','🌀','🍄','🚀','🦄'];
+    let cards = [...emojis, ...emojis].sort(() => Math.random() - 0.5);
+    let flipped = [];
+    let matched = 0;
+    let moves = 0;
+
+    const grid = document.createElement('div');
+    grid.className = 'grid grid-cols-4 gap-4 max-w-md mx-auto';
+    cards.forEach((emoji, i) => {
+        const card = document.createElement('div');
+        card.className = 'flip-card w-20 h-20 cursor-pointer';
+        card.innerHTML = `
+            <div class="flip-card-inner w-full h-full relative">
+                <div class="flip-card-front absolute inset-0 bg-gradient-to-br from-purple-700 to-pink-700 rounded-2xl flex items-center justify-center text-5xl border-4 border-white/30">?</div>
+                <div class="flip-card-back absolute inset-0 bg-black rounded-2xl flex items-center justify-center text-6xl border-4 border-purple-400">${emoji}</div>
+            </div>
+        `;
+        card.onclick = () => flipMemoryCard(i, card, grid);
+        grid.appendChild(card);
+    });
+    container.appendChild(grid);
+
+    function flipMemoryCard(index, element, grid) {
+        if (flipped.length >= 2 || element.classList.contains('flipped')) return;
+        element.classList.add('flipped');
+        flipped.push({index, element, emoji: cards[index]});
+        playSFX(800, 50);
+
+        if (flipped.length === 2) {
+            moves++;
+            const [first, second] = flipped;
+            if (first.emoji === second.emoji) {
+                matched += 2;
+                flipped = [];
+                if (matched === 16) {
+                    setTimeout(() => {
+                        alert(`🎉 CLEARED IN ${moves} MOVES!`);
+                        saveHighScore(3, 100 - moves);
+                    }, 400);
+                }
+            } else {
+                setTimeout(() => {
+                    first.element.classList.remove('flipped');
+                    second.element.classList.remove('flipped');
+                    flipped = [];
+                }, 900);
+            }
+        }
+    }
+}
+
+// ==================== GAME 4: NEON PONG ====================
+function loadPong(container) {
+    const canvas = document.createElement('canvas');
+    canvas.width = 520;
+    canvas.height = 360;
+    canvas.className = 'mx-auto';
+    container.appendChild(canvas);
+    const ctx = canvas.getContext('2d');
+
+    let ball = {x: 260, y: 180, dx: 5, dy: 3};
+    let playerY = 140;
+    let aiY = 140;
+    let pScore = 0, aiScore = 0;
+    let interval;
+
+    function draw() {
+        ctx.fillStyle = '#000'; ctx.fillRect(0,0,520,360);
+        // paddles
+        ctx.fillStyle = '#22ff88'; ctx.fillRect(30, playerY, 14, 80);
+        ctx.fillStyle = '#ff0088'; ctx.fillRect(476, aiY, 14, 80);
+        // ball
+        ctx.fillStyle = '#ff00cc'; ctx.fillRect(ball.x, ball.y, 16, 16);
+        // score
+        ctx.font = '20px Press Start 2P';
+        ctx.fillStyle = '#fff';
+        ctx.fillText(`${pScore} - ${aiScore}`, 220, 40);
+    }
+
+    function gameLoop() {
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+
+        if (ball.y < 10 || ball.y > 340) ball.dy *= -1;
+
+        // player hit
+        if (ball.x < 50 && ball.y > playerY && ball.y < playerY + 80) {
+            ball.dx = Math.abs(ball.dx) + 0.5;
+            playSFX(1100, 40);
+        }
+        // ai hit
+        if (ball.x > 460 && ball.y > aiY && ball.y < aiY + 80) {
+            ball.dx = -Math.abs(ball.dx);
+            playSFX(1050, 40);
+        }
+
+        // AI follow
+        aiY += (ball.y - 40 - aiY) * 0.18;
+        aiY = Math.max(10, Math.min(270, aiY));
+
+        // scoring
+        if (ball.x < 0) {
+            aiScore++; resetBall();
+            playSFX(400, 300);
+        }
+        if (ball.x > 520) {
+            pScore++; resetBall();
+            playSFX(1700, 180);
+        }
+
+        if (pScore >= 7 || aiScore >= 7) {
+            clearInterval(interval);
+            const win = pScore >= 7 ? 'YOU WIN!' : 'CPU WINS';
+            saveHighScore(4, Math.max(pScore, aiScore));
+            ctx.fillStyle = 'rgba(0,0,0,0.9)';
+            ctx.fillRect(0,0,520,360);
+            ctx.fillStyle = '#ff0088';
+            ctx.font = 'bold 42px Press Start 2P';
+            ctx.textAlign = 'center';
+            ctx.fillText(win, 260, 180);
+            return;
+        }
+        draw();
+    }
+
+    function resetBall() {
+        ball = {x:260, y:180, dx: (Math.random()>0.5?5:-5), dy: Math.random()*6-3};
+    }
+
+    interval = setInterval(gameLoop, 1000/70);
+    draw();
+
+    document.onkeydown = e => {
+        if (currentGame !== 4) return;
+        if (e.key === 'ArrowUp' || e.key.toLowerCase()==='w') playerY = Math.max(10, playerY-35);
+        if (e.key === 'ArrowDown' || e.key.toLowerCase()==='s') playerY = Math.min(270, playerY+35);
+    };
+}
+
+// ==================== GAME 5: 2048 ====================
+function load2048(container) {
+    let grid = Array(16).fill(0);
+    let moved = true;
+
+    function addRandom() {
+        const empty = grid.map((v,i) => v===0 ? i : null).filter(v=>v!==null);
+        if (empty.length) grid[empty[Math.floor(Math.random()*empty.length)]] = Math.random() < 0.9 ? 2 : 4;
+    }
+
+    function render() {
+        const board = document.createElement('div');
+        board.className = 'grid grid-cols-4 gap-3 bg-black p-4 rounded-3xl mx-auto';
+        board.style.width = '380px';
+        for (let i = 0; i < 16; i++) {
+            const tile = document.createElement('div');
+            tile.className = `h-20 flex items-center justify-center text-4xl font-bold rounded-2xl transition-all ${grid[i] ? 'bg-gradient-to-br from-amber-300 to-yellow-400 text-black shadow-inner' : 'bg-purple-950/50'}`;
+            tile.textContent = grid[i] || '';
+            board.appendChild(tile);
+        }
+        container.innerHTML = '';
+        container.appendChild(board);
+    }
+
+    function slide(row) {
+        let arr = row.filter(n => n);
+        for (let i = 0; i < arr.length-1; i++) {
+            if (arr[i] === arr[i+1]) {
+                arr[i] *= 2;
+                arr[i+1] = 0;
+            }
+        }
+        arr = arr.filter(n => n);
+        while (arr.length < 4) arr.push(0);
+        return arr;
+    }
+
+    function move(direction) {
+        let old = [...grid];
+        if (direction === 'left') {
+            for (let r = 0; r < 4; r++) {
+                let row = grid.slice(r*4, r*4+4);
+                let newRow = slide(row);
+                grid.splice(r*4, 4, ...newRow);
+            }
+        }
+        if (direction === 'right') {
+            for (let r = 0; r < 4; r++) {
+                let row = grid.slice(r*4, r*4+4);
+                let newRow = slide([...row].reverse()).reverse();
+                grid.splice(r*4, 4, ...newRow);
+            }
+        }
+        if (direction === 'up') {
+            for (let c = 0; c < 4; c++) {
+                let col = [grid[c], grid[c+4], grid[c+8], grid[c+12]];
+                let newCol = slide(col);
+                grid[c] = newCol[0]; grid[c+4] = newCol[1]; grid[c+8] = newCol[2]; grid[c+12] = newCol[3];
+            }
+        }
+        if (direction === 'down') {
+            for (let c = 0; c < 4; c++) {
+                let col = [grid[c], grid[c+4], grid[c+8], grid[c+12]];
+                let newCol = slide([...col].reverse()).reverse();
+                grid[c] = newCol[0]; grid[c+4] = newCol[1]; grid[c+8] = newCol[2]; grid[c+12] = newCol[3];
+            }
+        }
+        if (JSON.stringify(old) !== JSON.stringify(grid)) {
+            addRandom();
+            render();
+            playSFX(650, 30);
+            // Check 2048 win
+            if (grid.includes(2048)) {
+                saveHighScore(5, 2048);
+                setTimeout(() => alert('🎉 YOU REACHED 2048!'), 300);
+            }
+        }
+    }
+
+    addRandom(); addRandom();
+    render();
+
+    document.onkeydown = e => {
+        if (currentGame !== 5) return;
+        if (e.key === 'ArrowLeft') move('left');
+        if (e.key === 'ArrowRight') move('right');
+        if (e.key === 'ArrowUp') move('up');
+        if (e.key === 'ArrowDown') move('down');
+    };
+}
+
+// ==================== FILTER & ESC ====================
+function filterGames() {
+    const term = document.getElementById('search').value.toLowerCase();
+    document.querySelectorAll('#games-grid > div').forEach(card => {
+        const title = card.querySelector('h4').textContent.toLowerCase();
+        card.style.display = title.includes(term) ? 'block' : 'none';
+    });
+}
+
+document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !document.getElementById('modal').classList.contains('hidden')) {
+        closeGame();
+    }
+});
+
+// ==================== START ====================
+showScreen('hub');
+console.log('%cPlayForge 2077 fully loaded – all 6 games ready!', 'color:#a855f7; font-family:monospace');
+</script>
+</body>
+</html>
